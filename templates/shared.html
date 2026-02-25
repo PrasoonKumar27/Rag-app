@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Shared Answer — RAG KB{% endblock %}
+{% block body %}
+<div class="shared-page">
+  <div class="shared-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px">
+      <div class="brand-icon-sm">🧠</div>
+      <span style="font-family:var(--font-display);font-weight:800;font-size:15px;color:var(--text-1)">RAG Knowledge Base</span>
+      <span class="tag tag-ready" style="margin-left:auto">Shared</span>
+    </div>
+
+    <div style="background:var(--elevated);border:1px solid var(--rim-bright);border-radius:var(--radius-md);padding:16px 18px;margin-bottom:20px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:8px">Question</div>
+      <div class="shared-q">{{ chat.question }}</div>
+    </div>
+
+    <div style="margin-bottom:20px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:10px">Answer</div>
+      {% if chat.mode == "general_knowledge" %}
+        <span class="mode-badge general" style="margin-bottom:10px;display:inline-flex"><i class="bi bi-globe2"></i> General Knowledge</span>
+      {% else %}
+        <span class="mode-badge doc" style="margin-bottom:10px;display:inline-flex"><i class="bi bi-file-earmark-check"></i> From Documents</span>
+      {% endif %}
+      <div class="shared-a">{{ chat.answer }}</div>
+    </div>
+
+    <div style="border-top:1px solid var(--rim);padding-top:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--text-3)">{{ chat.timestamp[:16] }}</span>
+      {% if chat.latency_ms %}<span style="font-size:11px;color:var(--cyan)"><i class="bi bi-lightning"></i> {{ chat.latency_ms }}ms</span>{% endif %}
+      {% if chat.cost_usd %}<span style="font-size:11px;color:var(--amber)"><i class="bi bi-coin"></i> ${{ "%.5f"|format(chat.cost_usd) }}</span>{% endif %}
+      <a href="/chat" class="nav-btn primary" style="margin-left:auto"><i class="bi bi-chat-dots"></i> Try RAG KB</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

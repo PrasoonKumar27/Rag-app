@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — RAG KB{% endblock %}
+{% block body %}
+<div class="dashboard-page">
+  <!-- Navbar -->
+  <nav class="top-nav">
+    <a href="/chat" class="nav-brand">
+      <div style="width:26px;height:26px;background:var(--cyan);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:700;font-size:0.75rem;color:var(--bg-void)">R</div>
+      RAG · DASHBOARD
+    </a>
+    <div class="top-nav-right">
+      <a href="/chat" class="btn-outline-secondary btn btn-sm" style="font-family:var(--font-mono);font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;">
+        <i class="bi bi-chat-dots me-1"></i>Chat
+      </a>
+      <button class="btn-ghost" id="logout-btn" title="Logout">
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+    </div>
+  </nav>
+
+  <div class="dashboard-content">
+
+    <!-- Stats row -->
+    <div class="row g-3 mb-4" id="stats-row">
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--cyan)"><i class="bi bi-file-earmark-text"></i></div>
+          <div class="stat-value" id="stat-docs">—</div>
+          <div class="stat-label">Documents</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--green)"><i class="bi bi-chat-square-dots"></i></div>
+          <div class="stat-value" id="stat-chats">—</div>
+          <div class="stat-label">Questions Asked</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--amber)"><i class="bi bi-grid-3x3-gap"></i></div>
+          <div class="stat-value" id="stat-chunks">—</div>
+          <div class="stat-label">Total Chunks</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--red)"><i class="bi bi-person-badge"></i></div>
+          <div class="stat-value" id="stat-role">—</div>
+          <div class="stat-label">Role</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Documents panel -->
+      <div class="col-lg-7">
+        <div class="panel">
+          <div class="panel-header">
+            <span><i class="bi bi-files me-2"></i>My Documents</span>
+            <label for="upload-input" style="cursor:pointer;color:var(--cyan);font-size:0.7rem;display:flex;align-items:center;gap:0.4rem;">
+              <i class="bi bi-cloud-upload"></i> Upload
+            </label>
+            <input type="file" id="upload-input" accept=".pdf,.txt,.docx,.xlsx,.xls,.csv,.jpg,.jpeg,.png,.gif,.webp" class="d-none" multiple/>
+          </div>
+          <div id="upload-alert-dash"></div>
+          <div style="overflow-x:auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>File</th><th>Type</th><th>Chunks</th><th>Status</th><th>Date</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="docs-tbody">
+                <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);font-family:var(--font-mono);font-size:0.75rem;">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- History panel -->
+      <div class="col-lg-5">
+        <div class="panel" style="height:100%">
+          <div class="panel-header">
+            <span><i class="bi bi-clock-history me-2"></i>Recent Q&A</span>
+            <a href="/chat" style="color:var(--cyan);font-size:0.7rem;text-decoration:none;font-family:var(--font-mono)">
+              New Chat →
+            </a>
+          </div>
+          <div id="history-panel" style="overflow-y:auto;max-height:480px">
+            <div style="text-align:center;padding:2rem;color:var(--text-muted);font-family:var(--font-mono);font-size:0.75rem;">Loading…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

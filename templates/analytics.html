@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Analytics — RAG KB{% endblock %}
+{% block body %}
+<div class="dashboard-page">
+  <nav class="top-nav">
+    <a href="/chat" class="nav-brand">
+      <div class="brand-icon-sm" style="width:28px;height:28px;font-size:13px">🧠</div>
+      <span class="nav-brand-text">RAG KB</span>
+    </a>
+    <div class="nav-actions">
+      <a href="/chat" class="nav-btn primary"><i class="bi bi-chat-dots"></i> Chat</a>
+      <a href="/dashboard" class="nav-btn"><i class="bi bi-grid-3x3-gap"></i> Dashboard</a>
+      <button class="nav-btn danger" id="logout-btn"><i class="bi bi-box-arrow-right"></i></button>
+    </div>
+  </nav>
+
+  <div class="page-content">
+    <div class="page-title">📈 Observability Dashboard</div>
+    <div class="page-sub">Token usage, cost tracking, cache performance, and answer quality</div>
+
+    <!-- Key metrics -->
+    <div class="stats-grid" id="metrics-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+      <div class="metric-card"><div class="metric-label">Total Queries</div><div class="metric-value" id="m-queries">—</div></div>
+      <div class="metric-card"><div class="metric-label">Total Cost</div><div class="metric-value" id="m-cost" style="color:var(--amber)">—</div></div>
+      <div class="metric-card"><div class="metric-label">Total Tokens</div><div class="metric-value" id="m-tokens">—</div></div>
+      <div class="metric-card"><div class="metric-label">Avg Latency</div><div class="metric-value" id="m-latency" style="color:var(--cyan)">—</div></div>
+      <div class="metric-card"><div class="metric-label">Cache Hit Rate</div><div class="metric-value" id="m-cache" style="color:var(--sage)">—</div></div>
+      <div class="metric-card"><div class="metric-label">Thumbs Up</div><div class="metric-value" id="m-up" style="color:var(--sage)">—</div></div>
+      <div class="metric-card"><div class="metric-label">Thumbs Down</div><div class="metric-value" id="m-down" style="color:var(--rose)">—</div></div>
+    </div>
+
+    <!-- Cache info -->
+    <div class="content-card" style="margin-bottom:20px">
+      <div class="content-card-header">
+        <span class="content-card-title"><i class="bi bi-lightning-charge-fill me-2" style="color:var(--cyan)"></i>Semantic Cache</span>
+      </div>
+      <div style="padding:16px 22px;display:flex;gap:40px;flex-wrap:wrap">
+        <div><div class="metric-label">Cached Entries</div><div style="font-size:20px;font-weight:700" id="c-entries">—</div></div>
+        <div><div class="metric-label">Total Cache Hits</div><div style="font-size:20px;font-weight:700;color:var(--cyan)" id="c-hits">—</div></div>
+        <div style="flex:1;min-width:200px;align-self:center">
+          <div class="metric-label" style="margin-bottom:6px">Hit Rate</div>
+          <div style="height:6px;background:var(--overlay);border-radius:3px;overflow:hidden">
+            <div id="cache-bar" style="height:100%;background:linear-gradient(90deg,var(--cyan),var(--sage));border-radius:3px;transition:width 0.5s ease;width:0%"></div>
+          </div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:4px" id="c-rate">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent usage log -->
+    <div class="content-card">
+      <div class="content-card-header">
+        <span class="content-card-title"><i class="bi bi-journal-code me-2" style="color:var(--amber)"></i>Recent LLM Calls</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead><tr><th>Time</th><th>Model</th><th>In Tokens</th><th>Out Tokens</th><th>Cost</th><th>Latency</th><th>Cached</th></tr></thead>
+          <tbody id="usage-tbody"><tr><td colspan="7" style="text-align:center;color:var(--text-3);padding:32px">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  if (!API.requireAuth()) return;
+  const res = await API.request("/api/analytics");
+  if (!res?.ok) return;
+  const d = await res.json();
+
+  document.getElementById("m-queries").textContent = d.total_queries;
+  document.getElementById("m-cost").textContent    = `$${d.total_cost_usd.toFixed(4)}`;
+  document.getElementById("m-tokens").textContent  = d.total_tokens.toLocaleString();
+  document.getElementById("m-latency").textContent = `${d.avg_latency_ms}ms`;
+  document.getElementById("m-cache").textContent   = `${d.cache_hit_rate_pct}%`;
+  document.getElementById("m-up").textContent      = d.thumbs_up;
+  document.getElementById("m-down").textContent    = d.thumbs_down;
+  document.getElementById("c-entries").textContent = d.cache_entries;
+  document.getElementById("c-hits").textContent    = d.cache_total_hits;
+  document.getElementById("c-rate").textContent    = `${d.cache_hit_rate_pct}%`;
+  document.getElementById("cache-bar").style.width = `${Math.min(d.cache_hit_rate_pct,100)}%`;
+
+  const tbody = document.getElementById("usage-tbody");
+  if (!d.recent_usage.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-3);padding:32px">No usage data yet</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = d.recent_usage.map(u => `
+    <tr>
+      <td style="color:var(--text-3);font-size:11px">${new Date(u.timestamp).toLocaleString()}</td>
+      <td style="font-size:12px">${u.model}</td>
+      <td>${u.input_tokens.toLocaleString()}</td>
+      <td>${u.output_tokens.toLocaleString()}</td>
+      <td style="color:var(--amber)">$${u.cost_usd.toFixed(6)}</td>
+      <td style="color:var(--cyan)">${u.latency_ms}ms</td>
+      <td>${u.cached?'<span class="tag tag-ready">cached</span>':'—'}</td>
+    </tr>`).join("");
+});
+</script>
+{% endblock %}

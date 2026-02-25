@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Admin — RAG KB{% endblock %}
+{% block body %}
+<div class="dashboard-page">
+  <nav class="top-nav">
+    <a href="/chat" class="nav-brand">
+      <div style="width:26px;height:26px;background:var(--amber);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:700;font-size:0.75rem;color:var(--bg-void)">⚡</div>
+      RAG · ADMIN
+    </a>
+    <div class="top-nav-right">
+      <a href="/dashboard" class="btn-outline-secondary btn btn-sm" style="font-family:var(--font-mono);font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;">Dashboard</a>
+      <a href="/chat" class="btn-outline-secondary btn btn-sm" style="font-family:var(--font-mono);font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;">Chat</a>
+      <button class="btn-ghost" id="logout-btn"><i class="bi bi-box-arrow-right"></i></button>
+    </div>
+  </nav>
+
+  <div class="dashboard-content">
+    <!-- Stats -->
+    <div class="row g-3 mb-4" id="admin-stats-row"></div>
+
+    <!-- Tabs -->
+    <div class="custom-tabs">
+      <button class="custom-tab active" data-tab="users"><i class="bi bi-people me-1"></i>Users</button>
+      <button class="custom-tab" data-tab="docs"><i class="bi bi-files me-1"></i>Documents</button>
+      <button class="custom-tab" data-tab="logs"><i class="bi bi-terminal me-1"></i>System Logs</button>
+    </div>
+
+    <!-- Users -->
+    <div class="tab-content-panel active" id="tab-users">
+      <div class="panel">
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+            <tbody id="users-tbody"><tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);font-family:var(--font-mono);font-size:0.75rem">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Docs -->
+    <div class="tab-content-panel" id="tab-docs">
+      <div class="panel">
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>ID</th><th>User</th><th>Filename</th><th>Type</th><th>Chunks</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="admin-docs-tbody"><tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-muted);font-family:var(--font-mono);font-size:0.75rem">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logs -->
+    <div class="tab-content-panel" id="tab-logs">
+      <div style="display:flex;gap:0.75rem;margin-bottom:1rem;align-items:center">
+        <select class="form-select" id="log-level-filter" style="width:auto;font-size:0.78rem">
+          <option value="">All Levels</option>
+          <option value="INFO">INFO</option>
+          <option value="WARNING">WARNING</option>
+          <option value="ERROR">ERROR</option>
+        </select>
+        <button class="btn-ghost" id="refresh-logs-btn" title="Refresh">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+      </div>
+      <div class="panel">
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Time</th><th>Level</th><th>Action</th><th>User</th><th>Details</th></tr></thead>
+            <tbody id="logs-tbody"><tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);font-family:var(--font-mono);font-size:0.75rem">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

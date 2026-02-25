@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Chat — RAG KB{% endblock %}
+{% block body %}
+<div class="app-shell">
+
+  <!-- ══ Sidebar ════════════════════════════════════════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon-sm">🧠</div>
+      <span class="brand-name">RAG KB</span>
+      <button class="icon-btn mobile-only ms-auto" id="close-sidebar" style="display:none"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <div class="sidebar-scroll">
+      <!-- Upload section -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Documents</div>
+        <!-- Tabs: File | URL -->
+        <div style="display:flex;gap:4px;margin-bottom:10px">
+          <button class="ingest-tab active" data-pane="file" style="flex:1">📁 File</button>
+          <button class="ingest-tab" data-pane="url" style="flex:1">🌐 URL</button>
+          <button class="ingest-tab" data-pane="yt" style="flex:1">🎬 YouTube</button>
+        </div>
+
+        <div id="pane-file">
+          <label class="upload-btn" for="file-input">
+            <i class="bi bi-plus-circle"></i> Upload Files
+          </label>
+          <input type="file" id="file-input"
+            accept=".pdf,.txt,.docx,.xlsx,.xls,.csv,.jpg,.jpeg,.png,.gif,.webp"
+            class="d-none" multiple/>
+        </div>
+        <div id="pane-url" style="display:none">
+          <div style="display:flex;gap:6px">
+            <input class="field-input" id="url-input" placeholder="https://example.com/article" style="flex:1;font-size:12px;padding:7px 10px"/>
+            <button class="send-btn" id="url-submit-btn" style="width:34px;height:34px;min-width:34px;flex-shrink:0"><i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+        <div id="pane-yt" style="display:none">
+          <div style="display:flex;gap:6px">
+            <input class="field-input" id="yt-input" placeholder="https://youtube.com/watch?v=..." style="flex:1;font-size:12px;padding:7px 10px"/>
+            <button class="send-btn" id="yt-submit-btn" style="width:34px;height:34px;min-width:34px;flex-shrink:0"><i class="bi bi-arrow-right"></i></button>
+          </div>
+        </div>
+
+        <div id="upload-progress" class="upload-progress" style="display:none;margin-top:8px">
+          <div class="progress-bar-track"><div class="progress-bar-fill"></div></div>
+          <div style="font-size:11px;color:var(--text-3)">Processing…</div>
+        </div>
+        <div id="doc-list" style="margin-top:8px"></div>
+      </div>
+
+      <!-- Filter -->
+      <div class="sidebar-section" style="margin-top:14px">
+        <div class="sidebar-section-label">Filter by Doc</div>
+        <select class="sidebar-select" id="doc-filter"><option value="">All Documents</option></select>
+      </div>
+
+      <!-- Streaming toggle -->
+      <div class="sidebar-section" style="margin-top:14px">
+        <div class="sidebar-section-label">Response Mode</div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text-2)">
+          <div class="toggle-switch">
+            <input type="checkbox" id="stream-toggle" checked/>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </div>
+          Streaming
+        </label>
+      </div>
+
+      <!-- History -->
+      <div class="sidebar-section" style="margin-top:16px">
+        <div class="sidebar-section-label" style="display:flex;align-items:center;justify-content:space-between">
+          History
+          <button class="icon-btn" id="load-history-btn" style="width:20px;height:20px;font-size:11px"><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        <div id="history-list" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <!-- User footer -->
+    <div class="sidebar-footer">
+      <div class="user-avatar"><i class="bi bi-person-fill"></i></div>
+      <div style="min-width:0;flex:1">
+        <div class="user-name text-truncate" id="user-name">—</div>
+        <div class="user-role" id="user-role"></div>
+      </div>
+      <div class="dropdown">
+        <button class="user-menu-btn" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="/dashboard"><i class="bi bi-grid-3x3-gap"></i> Dashboard</a></li>
+          <li><a class="dropdown-item" href="/analytics"><i class="bi bi-bar-chart"></i> Analytics</a></li>
+          <li id="admin-link-item" style="display:none"><a class="dropdown-item" href="/admin"><i class="bi bi-shield-check"></i> Admin</a></li>
+          <li><hr class="dropdown-divider"/></li>
+          <li><a class="dropdown-item text-danger" href="#" id="logout-btn"><i class="bi bi-box-arrow-right"></i> Sign Out</a></li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ Main ════════════════════════════════════════════════════ -->
+  <main class="chat-main">
+    <div class="topbar">
+      <button class="icon-btn mobile-only" id="open-sidebar"><i class="bi bi-layout-sidebar"></i></button>
+      <div class="topbar-title">AI Knowledge Assistant</div>
+      <div id="cost-chip" class="status-pill" style="display:none">
+        <i class="bi bi-coin" style="color:var(--amber)"></i>
+        <span id="session-cost">$0.00000</span>
+      </div>
+      <div class="status-pill">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Ready</span>
+      </div>
+    </div>
+
+    <div class="messages-pane" id="messages">
+      <div class="welcome-screen" id="welcome-screen">
+        <div class="welcome-orb">🧠</div>
+        <div class="welcome-title">Ask anything</div>
+        <div class="welcome-sub">Upload docs and ask questions — or ask anything for general knowledge answers from Gemini.</div>
+        <div class="suggestions">
+          <button class="suggestion-chip" data-q="What is this document about?">📄 What's in my docs?</button>
+          <button class="suggestion-chip" data-q="Summarize the key points">✨ Summarize key points</button>
+          <button class="suggestion-chip" data-q="What are the main findings?">🔍 Main findings</button>
+          <button class="suggestion-chip" data-q="Explain machine learning simply">🌐 Explain ML simply</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-box" id="input-box">
+        <button class="icon-btn" id="voice-btn" title="Voice input (hold to speak)" style="color:var(--text-3)">
+          <i class="bi bi-mic"></i>
+        </button>
+        <textarea class="chat-textarea" id="question-input" rows="1"
+          placeholder="Ask anything about your documents…"></textarea>
+        <button class="send-btn" id="send-btn" disabled>
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </div>
+      <div class="input-hint"><kbd>Enter</kbd> send &nbsp;·&nbsp; <kbd>Shift+Enter</kbd> new line &nbsp;·&nbsp; 🎤 hold mic to speak</div>
+    </div>
+  </main>
+</div>
+
+<!-- Sources Offcanvas -->
+<div class="offcanvas offcanvas-end sources-panel" tabindex="-1" id="sourcesOffcanvas">
+  <div class="offcanvas-header">
+    <span class="offcanvas-title"><i class="bi bi-file-earmark-text me-2" style="color:var(--cyan)"></i>Source Chunks</span>
+    <button class="icon-btn" data-bs-dismiss="offcanvas"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <div class="offcanvas-body p-0" id="sources-content"></div>
+</div>
+
+<!-- Document Preview Modal -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content" style="background:var(--surface);border:1px solid var(--rim-bright);border-radius:var(--radius-lg);height:85vh">
+      <div class="modal-header" style="border-bottom:1px solid var(--rim);padding:14px 20px">
+        <h6 class="modal-title" style="font-family:var(--font-display);font-size:14px" id="preview-title">Document Preview</h6>
+        <button type="button" class="icon-btn" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-body p-0" style="overflow:hidden;height:100%">
+        <iframe id="preview-frame" style="width:100%;height:100%;border:none"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

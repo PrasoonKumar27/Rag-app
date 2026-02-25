@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Sign In — RAG KB{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">R</div>
+    <div class="auth-title">RAG Knowledge Base</div>
+    <div class="auth-sub">Authenticate to continue</div>
+
+    <div id="alert-box"></div>
+
+    <form id="login-form">
+      <div class="mb-3">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-control" id="email" placeholder="you@example.com" required autocomplete="email"/>
+      </div>
+      <div class="mb-4">
+        <label class="form-label">Password</label>
+        <div class="position-relative">
+          <input type="password" class="form-control" id="password" placeholder="••••••••" required/>
+          <button type="button" id="toggle-pw" class="btn-ghost" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);">
+            <i class="bi bi-eye" style="font-size:0.85rem"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100" id="login-btn">
+        <span id="login-spinner" class="spinner-border spinner-border-sm d-none me-2"></span>
+        Sign In
+      </button>
+    </form>
+
+    <div style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border);text-align:center;">
+      <span style="font-size:0.8rem;color:var(--text-muted);">No account? </span>
+      <a href="/register" style="font-size:0.8rem;color:var(--cyan);text-decoration:none;font-family:var(--font-mono);">Register →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("toggle-pw").addEventListener("click", function() {
+  const pw = document.getElementById("password");
+  const icon = this.querySelector("i");
+  pw.type = pw.type === "password" ? "text" : "password";
+  icon.className = pw.type === "password" ? "bi bi-eye" : "bi bi-eye-slash";
+});
+
+document.getElementById("login-form").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById("login-btn");
+  const spinner = document.getElementById("login-spinner");
+  btn.disabled = true; spinner.classList.remove("d-none");
+  clearAlert();
+
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Login failed");
+    localStorage.setItem("access_token", data.access_token);
+    localStorage.setItem("refresh_token", data.refresh_token);
+    localStorage.setItem("user", JSON.stringify(data.user));
+    window.location.href = "/chat";
+  } catch(err) {
+    showAlert(err.message, "error");
+    btn.disabled = false; spinner.classList.add("d-none");
+  }
+});
+
+function showAlert(msg, type="error") {
+  const icons = { error: "bi-exclamation-circle", success: "bi-check-circle", info: "bi-info-circle" };
+  document.getElementById("alert-box").innerHTML =
+    `<div class="alert-inline ${type}"><i class="bi ${icons[type]}"></i>${msg}</div>`;
+}
+function clearAlert() { document.getElementById("alert-box").innerHTML = ""; }
+</script>
+{% endblock %}
